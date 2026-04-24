@@ -1,0 +1,1344 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>ClinicFlow AI — Patient Acquisition & Automation</title>
+<script src="https://cdn.tailwindcss.com"></script>
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.4/dist/chart.umd.min.js"></script>
+<link href="https://fonts.googleapis.com/css2?family=DM+Sans:ital,opsz,wght@0,9..40,200..900;1,9..40,200..900&family=Playfair+Display:wght@700;900&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+<style>
+:root {
+  --bg: #060b08;
+  --bg-elevated: #0d1410;
+  --card: #111916;
+  --card-hover: #162019;
+  --border: #1e2d25;
+  --border-light: #2a3f32;
+  --primary: #10b981;
+  --primary-dim: #065f46;
+  --primary-glow: rgba(16,185,129,0.15);
+  --accent: #f59e0b;
+  --accent-dim: #78500a;
+  --accent-glow: rgba(245,158,11,0.12);
+  --fg: #e8ede9;
+  --fg-secondary: #a3b5a8;
+  --muted: #5e7266;
+  --danger: #ef4444;
+  --danger-dim: rgba(239,68,68,0.12);
+  --success: #22c55e;
+  --info: #06b6d4;
+  --sidebar-w: 260px;
+}
+* { margin:0; padding:0; box-sizing:border-box; }
+body {
+  font-family:'DM Sans',sans-serif;
+  background:var(--bg);
+  color:var(--fg);
+  overflow:hidden;
+  height:100vh;
+}
+h1,h2,h3,.display { font-family:'Playfair Display',serif; }
+::-webkit-scrollbar { width:6px; }
+::-webkit-scrollbar-track { background:transparent; }
+::-webkit-scrollbar-thumb { background:var(--border); border-radius:3px; }
+::-webkit-scrollbar-thumb:hover { background:var(--border-light); }
+
+.bg-atmosphere {
+  position:fixed; inset:0; z-index:0; pointer-events:none;
+  background:
+    radial-gradient(ellipse 60% 40% at 10% 20%, rgba(16,185,129,0.04) 0%, transparent 60%),
+    radial-gradient(ellipse 50% 50% at 90% 80%, rgba(245,158,11,0.03) 0%, transparent 60%),
+    radial-gradient(ellipse 80% 60% at 50% 0%, rgba(16,185,129,0.02) 0%, transparent 50%);
+}
+
+.sidebar {
+  position:fixed; left:0; top:0; bottom:0; width:var(--sidebar-w);
+  background:var(--bg-elevated);
+  border-right:1px solid var(--border);
+  z-index:50; display:flex; flex-direction:column;
+}
+.sidebar-brand {
+  padding:24px 20px; border-bottom:1px solid var(--border);
+  display:flex; align-items:center; gap:12px;
+}
+.sidebar-brand .icon-wrap {
+  width:40px; height:40px; border-radius:12px;
+  background:linear-gradient(135deg, var(--primary), #059669);
+  display:flex; align-items:center; justify-content:center;
+  box-shadow:0 0 20px var(--primary-glow);
+}
+.sidebar-nav { flex:1; padding:16px 12px; overflow-y:auto; }
+.nav-group-label {
+  font-size:10px; font-weight:700; letter-spacing:1.5px; text-transform:uppercase;
+  color:var(--muted); padding:16px 12px 8px; margin-top:8px;
+}
+.nav-item {
+  display:flex; align-items:center; gap:12px; padding:10px 12px;
+  border-radius:10px; cursor:pointer; transition:all .2s;
+  color:var(--fg-secondary); font-size:14px; font-weight:500;
+  position:relative; margin-bottom:2px;
+}
+.nav-item:hover { background:var(--card); color:var(--fg); }
+.nav-item.active {
+  background:var(--primary-glow); color:var(--primary);
+  font-weight:600;
+}
+.nav-item.active::before {
+  content:''; position:absolute; left:-12px; top:50%; transform:translateY(-50%);
+  width:3px; height:20px; background:var(--primary); border-radius:0 3px 3px 0;
+}
+.nav-item i { width:20px; text-align:center; font-size:15px; }
+.nav-badge {
+  margin-left:auto; font-size:11px; font-weight:700;
+  padding:2px 8px; border-radius:10px;
+  background:var(--primary-glow); color:var(--primary);
+}
+.nav-badge.warn { background:var(--accent-glow); color:var(--accent); }
+
+.main { margin-left:var(--sidebar-w); height:100vh; overflow-y:auto; position:relative; z-index:1; }
+.topbar {
+  position:sticky; top:0; z-index:30; padding:16px 32px;
+  background:rgba(6,11,8,0.85); backdrop-filter:blur(20px);
+  border-bottom:1px solid var(--border);
+  display:flex; align-items:center; justify-content:space-between;
+}
+.page-content { padding:28px 32px 60px; }
+
+.card {
+  background:var(--card); border:1px solid var(--border);
+  border-radius:16px; padding:24px; transition:all .25s;
+}
+.card:hover { border-color:var(--border-light); }
+.card-header {
+  display:flex; align-items:center; justify-content:space-between;
+  margin-bottom:20px;
+}
+.card-title { font-size:14px; font-weight:600; color:var(--fg-secondary); text-transform:uppercase; letter-spacing:0.5px; }
+
+.stat-card {
+  background:var(--card); border:1px solid var(--border); border-radius:16px;
+  padding:24px; position:relative; overflow:hidden; transition:all .3s;
+}
+.stat-card:hover { border-color:var(--border-light); transform:translateY(-2px); }
+.stat-card .stat-icon {
+  width:44px; height:44px; border-radius:12px;
+  display:flex; align-items:center; justify-content:center;
+  font-size:18px; margin-bottom:16px;
+}
+.stat-card .stat-value { font-size:32px; font-weight:800; line-height:1; margin-bottom:4px; }
+.stat-card .stat-label { font-size:13px; color:var(--muted); font-weight:500; }
+.stat-card .stat-change { font-size:12px; font-weight:600; margin-top:8px; display:flex; align-items:center; gap:4px; }
+.stat-card .stat-glow {
+  position:absolute; width:120px; height:120px; border-radius:50%;
+  filter:blur(60px); opacity:0.15; top:-30px; right:-30px;
+}
+
+.kanban-board { display:flex; gap:16px; overflow-x:auto; padding-bottom:16px; }
+.kanban-col {
+  min-width:280px; flex:1;
+  background:var(--bg-elevated); border:1px solid var(--border);
+  border-radius:16px; padding:16px; display:flex; flex-direction:column;
+}
+.kanban-col-header {
+  display:flex; align-items:center; justify-content:space-between;
+  margin-bottom:12px; padding:0 4px;
+}
+.kanban-col-title { font-size:13px; font-weight:700; text-transform:uppercase; letter-spacing:0.5px; }
+.kanban-col-count {
+  font-size:11px; font-weight:700; padding:2px 8px; border-radius:8px;
+  background:var(--border); color:var(--fg-secondary);
+}
+.kanban-cards { flex:1; display:flex; flex-direction:column; gap:10px; min-height:60px; }
+.kanban-card {
+  background:var(--card); border:1px solid var(--border); border-radius:12px;
+  padding:14px; cursor:pointer; transition:all .2s;
+}
+.kanban-card:hover { border-color:var(--border-light); transform:translateY(-1px); }
+.kanban-card .lead-name { font-size:14px; font-weight:600; margin-bottom:6px; }
+.kanban-card .lead-service {
+  font-size:12px; color:var(--primary); font-weight:600;
+  display:inline-flex; align-items:center; gap:4px;
+}
+.kanban-card .lead-meta { font-size:11px; color:var(--muted); margin-top:8px; display:flex; align-items:center; gap:12px; }
+.kanban-card .lead-avatar {
+  width:28px; height:28px; border-radius:8px;
+  display:flex; align-items:center; justify-content:center;
+  font-size:11px; font-weight:700; flex-shrink:0;
+}
+
+.cal-grid { display:grid; grid-template-columns:repeat(7,1fr); gap:4px; }
+.cal-day-header { font-size:11px; font-weight:700; color:var(--muted); text-align:center; padding:8px 0; text-transform:uppercase; }
+.cal-day {
+  aspect-ratio:1; border-radius:10px; display:flex; flex-direction:column;
+  align-items:center; justify-content:flex-start; padding:8px 4px;
+  font-size:13px; cursor:pointer; transition:all .2s; position:relative;
+  border:1px solid transparent;
+}
+.cal-day:hover { background:var(--card); }
+.cal-day.other-month { color:var(--border-light); }
+.cal-day.today { border-color:var(--primary); background:var(--primary-glow); }
+.cal-day.selected { background:var(--primary-dim); border-color:var(--primary); }
+.cal-day .cal-dots { display:flex; gap:3px; margin-top:4px; }
+.cal-day .cal-dot { width:5px; height:5px; border-radius:50%; }
+
+.appt-item {
+  display:flex; align-items:center; gap:14px; padding:14px;
+  border-radius:12px; border:1px solid var(--border);
+  background:var(--card); transition:all .2s; margin-bottom:8px;
+}
+.appt-item:hover { border-color:var(--border-light); }
+.appt-time { font-size:13px; font-weight:700; color:var(--primary); min-width:60px; }
+.appt-info .appt-name { font-size:14px; font-weight:600; }
+.appt-info .appt-service { font-size:12px; color:var(--muted); }
+.appt-status {
+  margin-left:auto; font-size:11px; font-weight:600; padding:4px 10px;
+  border-radius:8px;
+}
+
+.chat-container {
+  background:var(--bg-elevated); border:1px solid var(--border);
+  border-radius:16px; height:520px; display:flex; flex-direction:column; overflow:hidden;
+}
+.chat-header {
+  padding:16px 20px; border-bottom:1px solid var(--border);
+  display:flex; align-items:center; gap:12px;
+}
+.chat-status-dot { width:8px; height:8px; border-radius:50%; background:var(--success); animation:pulse-dot 2s infinite; }
+@keyframes pulse-dot { 0%,100%{opacity:1;} 50%{opacity:0.4;} }
+.chat-messages { flex:1; overflow-y:auto; padding:20px; display:flex; flex-direction:column; gap:12px; }
+.chat-msg { max-width:80%; display:flex; gap:10px; animation:msg-in .3s ease; }
+@keyframes msg-in { from{opacity:0;transform:translateY(8px);} to{opacity:1;transform:translateY(0);} }
+.chat-msg.ai { align-self:flex-start; }
+.chat-msg.user { align-self:flex-end; flex-direction:row-reverse; }
+.chat-msg .msg-avatar {
+  width:30px; height:30px; border-radius:10px; flex-shrink:0;
+  display:flex; align-items:center; justify-content:center; font-size:13px;
+}
+.chat-msg.ai .msg-avatar { background:var(--primary-glow); color:var(--primary); }
+.chat-msg.user .msg-avatar { background:var(--accent-glow); color:var(--accent); }
+.chat-msg .msg-bubble {
+  padding:12px 16px; border-radius:14px; font-size:13px; line-height:1.6;
+}
+.chat-msg.ai .msg-bubble { background:var(--card); border:1px solid var(--border); }
+.chat-msg.user .msg-bubble { background:var(--primary-dim); border:1px solid rgba(16,185,129,0.2); }
+.chat-input-area {
+  padding:16px 20px; border-top:1px solid var(--border);
+  display:flex; gap:10px;
+}
+.chat-input-area input {
+  flex:1; background:var(--card); border:1px solid var(--border);
+  border-radius:12px; padding:12px 16px; color:var(--fg);
+  font-size:14px; font-family:inherit; outline:none; transition:border-color .2s;
+}
+.chat-input-area input:focus { border-color:var(--primary); }
+.chat-input-area input::placeholder { color:var(--muted); }
+
+.workflow-node {
+  background:var(--card); border:1px solid var(--border); border-radius:14px;
+  padding:16px; display:flex; align-items:center; gap:14px;
+  transition:all .3s; cursor:pointer; position:relative;
+}
+.workflow-node:hover { border-color:var(--border-light); transform:translateY(-2px); box-shadow:0 8px 30px rgba(0,0,0,0.3); }
+.workflow-node .node-icon {
+  width:42px; height:42px; border-radius:12px;
+  display:flex; align-items:center; justify-content:center;
+  font-size:16px; flex-shrink:0;
+}
+.workflow-node .node-label { font-size:13px; font-weight:600; }
+.workflow-node .node-desc { font-size:11px; color:var(--muted); margin-top:2px; }
+.workflow-node .node-status { margin-left:auto; width:8px; height:8px; border-radius:50%; }
+.workflow-connector {
+  width:2px; height:24px; margin:0 auto;
+  background:linear-gradient(to bottom, var(--border-light), var(--border));
+  position:relative;
+}
+.workflow-connector::after {
+  content:''; position:absolute; bottom:-3px; left:50%; transform:translateX(-50%);
+  border-left:4px solid transparent; border-right:4px solid transparent;
+  border-top:5px solid var(--border);
+}
+
+.patient-table { width:100%; border-collapse:separate; border-spacing:0; }
+.patient-table th {
+  font-size:11px; font-weight:700; color:var(--muted); text-transform:uppercase;
+  letter-spacing:0.5px; padding:12px 16px; text-align:left;
+  border-bottom:1px solid var(--border);
+}
+.patient-table td {
+  padding:14px 16px; border-bottom:1px solid var(--border);
+  font-size:13px; vertical-align:middle;
+}
+.patient-table tr:hover td { background:var(--card); }
+.patient-table tr:last-child td { border-bottom:none; }
+
+.campaign-card {
+  background:var(--card); border:1px solid var(--border); border-radius:16px;
+  padding:24px; transition:all .3s; cursor:pointer;
+}
+.campaign-card:hover { border-color:var(--border-light); transform:translateY(-2px); }
+.progress-bar {
+  height:6px; background:var(--border); border-radius:3px; overflow:hidden; margin-top:12px;
+}
+.progress-bar-fill { height:100%; border-radius:3px; transition:width 1s ease; }
+
+.toast-container { position:fixed; top:24px; right:24px; z-index:999; display:flex; flex-direction:column; gap:8px; }
+.toast {
+  background:var(--card); border:1px solid var(--border); border-radius:12px;
+  padding:14px 20px; display:flex; align-items:center; gap:12px;
+  font-size:13px; font-weight:500; min-width:300px;
+  animation:toast-in .4s ease; box-shadow:0 8px 30px rgba(0,0,0,0.4);
+}
+@keyframes toast-in { from{opacity:0;transform:translateX(40px);} to{opacity:1;transform:translateX(0);} }
+.toast.leaving { animation:toast-out .3s ease forwards; }
+@keyframes toast-out { to{opacity:0;transform:translateX(40px);} }
+
+.modal-overlay {
+  position:fixed; inset:0; background:rgba(0,0,0,0.6); backdrop-filter:blur(4px);
+  z-index:100; display:none; align-items:center; justify-content:center;
+}
+.modal-overlay.active { display:flex; }
+.modal {
+  background:var(--card); border:1px solid var(--border); border-radius:20px;
+  padding:32px; max-width:560px; width:90%; max-height:80vh; overflow-y:auto;
+  animation:modal-in .3s ease;
+}
+@keyframes modal-in { from{opacity:0;transform:scale(0.95) translateY(10px);} to{opacity:1;transform:scale(1) translateY(0);} }
+
+.tab-bar { display:flex; gap:4px; background:var(--bg-elevated); border-radius:12px; padding:4px; border:1px solid var(--border); }
+.tab-btn {
+  padding:8px 18px; border-radius:9px; font-size:13px; font-weight:600;
+  cursor:pointer; transition:all .2s; color:var(--muted); border:none; background:none;
+  font-family:inherit;
+}
+.tab-btn.active { background:var(--primary-glow); color:var(--primary); }
+.tab-btn:hover:not(.active) { color:var(--fg-secondary); }
+
+.btn {
+  padding:10px 20px; border-radius:10px; font-size:13px; font-weight:600;
+  cursor:pointer; transition:all .2s; border:none; font-family:inherit;
+  display:inline-flex; align-items:center; gap:8px;
+}
+.btn-primary { background:var(--primary); color:#fff; }
+.btn-primary:hover { background:#0ea472; transform:translateY(-1px); box-shadow:0 4px 15px var(--primary-glow); }
+.btn-ghost { background:transparent; color:var(--fg-secondary); border:1px solid var(--border); }
+.btn-ghost:hover { border-color:var(--border-light); color:var(--fg); background:var(--card); }
+.btn-sm { padding:6px 14px; font-size:12px; border-radius:8px; }
+
+.search-input {
+  background:var(--card); border:1px solid var(--border); border-radius:10px;
+  padding:10px 16px 10px 40px; color:var(--fg); font-size:13px;
+  font-family:inherit; outline:none; transition:border-color .2s; width:100%;
+}
+.search-input:focus { border-color:var(--primary); }
+.search-input::placeholder { color:var(--muted); }
+.search-wrap { position:relative; }
+.search-wrap i { position:absolute; left:14px; top:50%; transform:translateY(-50%); color:var(--muted); font-size:14px; }
+
+.tag {
+  font-size:11px; font-weight:600; padding:3px 10px; border-radius:6px;
+  display:inline-flex; align-items:center; gap:4px;
+}
+
+.slide-up { animation:slide-up .5s ease; }
+@keyframes slide-up { from{opacity:0;transform:translateY(20px);} to{opacity:1;transform:translateY(0);} }
+
+.page-section { display:none; }
+.page-section.active { display:block; }
+
+.status-dot { width:8px; height:8px; border-radius:50%; display:inline-block; }
+.status-dot.online { background:var(--success); box-shadow:0 0 6px rgba(34,197,94,0.4); }
+.status-dot.warning { background:var(--accent); box-shadow:0 0 6px rgba(245,158,11,0.4); }
+.status-dot.offline { background:var(--danger); box-shadow:0 0 6px rgba(239,68,68,0.4); }
+
+/* Critical chart fix: wrappers must have explicit height and position */
+.chart-wrap {
+  position: relative;
+  width: 100%;
+}
+.chart-wrap canvas {
+  display: block;
+  width: 100% !important;
+  height: 100% !important;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation-duration:0.01ms !important; transition-duration:0.01ms !important; }
+}
+</style>
+</head>
+<body>
+
+<div class="bg-atmosphere"></div>
+<div class="toast-container" id="toastContainer"></div>
+
+<aside class="sidebar">
+  <div class="sidebar-brand">
+    <div class="icon-wrap"><i class="fa-solid fa-bolt" style="color:#fff;font-size:18px;"></i></div>
+    <div>
+      <div style="font-family:'Playfair Display',serif;font-size:18px;font-weight:900;color:var(--fg);">ClinicFlow</div>
+      <div style="font-size:11px;color:var(--muted);font-weight:600;letter-spacing:1px;">AI AUTOMATION</div>
+    </div>
+  </div>
+  <nav class="sidebar-nav">
+    <div class="nav-group-label">Main</div>
+    <div class="nav-item active" data-page="dashboard" onclick="navigate('dashboard')">
+      <i class="fa-solid fa-grid-2"></i> Dashboard
+    </div>
+    <div class="nav-item" data-page="leads" onclick="navigate('leads')">
+      <i class="fa-solid fa-funnel-dollar"></i> Leads & Pipeline
+      <span class="nav-badge">24</span>
+    </div>
+    <div class="nav-item" data-page="calendar" onclick="navigate('calendar')">
+      <i class="fa-regular fa-calendar"></i> Calendar
+      <span class="nav-badge warn">5</span>
+    </div>
+    <div class="nav-group-label">Growth</div>
+    <div class="nav-item" data-page="campaigns" onclick="navigate('campaigns')">
+      <i class="fa-solid fa-bullhorn"></i> Campaigns
+    </div>
+    <div class="nav-item" data-page="patients" onclick="navigate('patients')">
+      <i class="fa-solid fa-users"></i> Patients
+    </div>
+    <div class="nav-group-label">System</div>
+    <div class="nav-item" data-page="ai-receptionist" onclick="navigate('ai-receptionist')">
+      <i class="fa-solid fa-robot"></i> AI Receptionist
+      <span class="nav-badge" style="background:var(--success);color:#fff;">Live</span>
+    </div>
+    <div class="nav-item" data-page="automations" onclick="navigate('automations')">
+      <i class="fa-solid fa-diagram-project"></i> Automations
+    </div>
+    <div class="nav-item" data-page="settings" onclick="navigate('settings')">
+      <i class="fa-solid fa-gear"></i> Settings
+    </div>
+  </nav>
+  <div style="padding:16px 12px; border-top:1px solid var(--border);">
+    <div style="display:flex;align-items:center;gap:10px;padding:8px 12px;">
+      <div style="width:34px;height:34px;border-radius:10px;background:linear-gradient(135deg,var(--accent-dim),var(--accent));display:flex;align-items:center;justify-content:center;font-size:13px;font-weight:700;color:#fff;">DR</div>
+      <div>
+        <div style="font-size:13px;font-weight:600;">Dr. Rivera</div>
+        <div style="font-size:11px;color:var(--muted);">SmileCare Admin</div>
+      </div>
+    </div>
+  </div>
+</aside>
+
+<div class="main" id="mainContent">
+  <div class="topbar">
+    <div>
+      <h2 id="pageTitle" style="font-size:22px;font-weight:900;">Dashboard</h2>
+      <p id="pageSubtitle" style="font-size:13px;color:var(--muted);margin-top:2px;">Overview of your clinic automation performance</p>
+    </div>
+    <div style="display:flex;align-items:center;gap:12px;">
+      <div class="search-wrap" style="width:240px;">
+        <i class="fa-solid fa-magnifying-glass"></i>
+        <input class="search-input" placeholder="Search leads, patients..." aria-label="Search">
+      </div>
+      <button class="btn btn-ghost btn-sm" onclick="showToast('Syncing all integrations...','info')"><i class="fa-solid fa-arrows-rotate"></i> Sync</button>
+      <button class="btn btn-primary btn-sm" onclick="showToast('New lead form opened','success')"><i class="fa-solid fa-plus"></i> Add Lead</button>
+    </div>
+  </div>
+
+  <!-- DASHBOARD -->
+  <div class="page-section active" id="page-dashboard">
+    <div class="page-content">
+      <div style="display:grid;grid-template-columns:repeat(4,1fr);gap:16px;margin-bottom:28px;" class="slide-up">
+        <div class="stat-card">
+          <div class="stat-glow" style="background:var(--primary);"></div>
+          <div class="stat-icon" style="background:var(--primary-glow);color:var(--primary);"><i class="fa-solid fa-users"></i></div>
+          <div class="stat-value" style="color:var(--fg);">247</div>
+          <div class="stat-label">Total Leads This Month</div>
+          <div class="stat-change" style="color:var(--success);"><i class="fa-solid fa-arrow-up"></i> 18.2% vs last month</div>
+        </div>
+        <div class="stat-card">
+          <div class="stat-glow" style="background:var(--accent);"></div>
+          <div class="stat-icon" style="background:var(--accent-glow);color:var(--accent);"><i class="fa-solid fa-calendar-check"></i></div>
+          <div class="stat-value" style="color:var(--fg);">89</div>
+          <div class="stat-label">Appointments Booked</div>
+          <div class="stat-change" style="color:var(--success);"><i class="fa-solid fa-arrow-up"></i> 24.5% conversion</div>
+        </div>
+        <div class="stat-card">
+          <div class="stat-glow" style="background:var(--info);"></div>
+          <div class="stat-icon" style="background:rgba(6,182,212,0.12);color:var(--info);"><i class="fa-solid fa-dollar-sign"></i></div>
+          <div class="stat-value" style="color:var(--fg);">$42.8K</div>
+          <div class="stat-label">Revenue Generated</div>
+          <div class="stat-change" style="color:var(--success);"><i class="fa-solid fa-arrow-up"></i> 31.7% vs last month</div>
+        </div>
+        <div class="stat-card">
+          <div class="stat-glow" style="background:var(--danger);"></div>
+          <div class="stat-icon" style="background:var(--danger-dim);color:var(--danger);"><i class="fa-solid fa-user-xmark"></i></div>
+          <div class="stat-value" style="color:var(--fg);">6.2%</div>
+          <div class="stat-label">No-Show Rate</div>
+          <div class="stat-change" style="color:var(--success);"><i class="fa-solid fa-arrow-down"></i> 3.1% improved</div>
+        </div>
+      </div>
+      <div style="display:grid;grid-template-columns:2fr 1fr;gap:16px;margin-bottom:28px;">
+        <div class="card slide-up" style="animation-delay:.1s;">
+          <div class="card-header">
+            <div class="card-title">Revenue & Bookings Trend</div>
+            <div class="tab-bar">
+              <button class="tab-btn active" onclick="switchRevenueTab(this,'weekly')">Week</button>
+              <button class="tab-btn" onclick="switchRevenueTab(this,'monthly')">Month</button>
+            </div>
+          </div>
+          <div class="chart-wrap" style="height:220px;"><canvas id="revenueChart"></canvas></div>
+        </div>
+        <div class="card slide-up" style="animation-delay:.15s;">
+          <div class="card-header"><div class="card-title">Lead Sources</div></div>
+          <div class="chart-wrap" style="height:220px;"><canvas id="sourceChart"></canvas></div>
+        </div>
+      </div>
+      <div style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:16px;">
+        <div class="card slide-up" style="animation-delay:.2s;">
+          <div class="card-header"><div class="card-title">Pipeline Breakdown</div></div>
+          <div class="chart-wrap" style="height:200px;"><canvas id="pipelineChart"></canvas></div>
+        </div>
+        <div class="card slide-up" style="animation-delay:.25s;">
+          <div class="card-header"><div class="card-title">Upcoming Appointments</div></div>
+          <div id="upcomingAppts"></div>
+        </div>
+        <div class="card slide-up" style="animation-delay:.3s;">
+          <div class="card-header"><div class="card-title">Recent Activity</div></div>
+          <div id="activityFeed"></div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- LEADS -->
+  <div class="page-section" id="page-leads">
+    <div class="page-content">
+      <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:20px;">
+        <div class="tab-bar">
+          <button class="tab-btn active" onclick="switchLeadView(this,'kanban')">Kanban</button>
+          <button class="tab-btn" onclick="switchLeadView(this,'list')">List View</button>
+        </div>
+        <select style="background:var(--card);border:1px solid var(--border);border-radius:8px;padding:8px 12px;color:var(--fg);font-size:12px;font-family:inherit;outline:none;" aria-label="Filter by service">
+          <option>All Services</option><option>Teeth Whitening</option><option>Botox</option><option>Dental Implants</option>
+        </select>
+      </div>
+      <div id="kanbanView" class="kanban-board"></div>
+      <div id="listView" style="display:none;">
+        <div class="card" style="overflow-x:auto;">
+          <table class="patient-table" id="leadsTable"></table>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- CALENDAR -->
+  <div class="page-section" id="page-calendar">
+    <div class="page-content">
+      <div style="display:grid;grid-template-columns:2fr 1fr;gap:20px;">
+        <div class="card">
+          <div class="card-header">
+            <button class="btn btn-ghost btn-sm" onclick="changeMonth(-1)"><i class="fa-solid fa-chevron-left"></i></button>
+            <div class="card-title" id="calMonthTitle" style="margin:0;">January 2025</div>
+            <button class="btn btn-ghost btn-sm" onclick="changeMonth(1)"><i class="fa-solid fa-chevron-right"></i></button>
+          </div>
+          <div class="cal-grid" id="calGrid"></div>
+        </div>
+        <div>
+          <div class="card" style="margin-bottom:16px;">
+            <div class="card-header"><div class="card-title" id="calSelectedDate">Today's Appointments</div></div>
+            <div id="calApptList"></div>
+          </div>
+          <div class="card">
+            <div class="card-header"><div class="card-title">Quick Stats</div></div>
+            <div style="display:grid;grid-template-columns:1fr 1fr;gap:12px;">
+              <div style="text-align:center;padding:12px;background:var(--bg-elevated);border-radius:10px;">
+                <div style="font-size:24px;font-weight:800;color:var(--primary);">5</div>
+                <div style="font-size:11px;color:var(--muted);">Today</div>
+              </div>
+              <div style="text-align:center;padding:12px;background:var(--bg-elevated);border-radius:10px;">
+                <div style="font-size:24px;font-weight:800;color:var(--accent);">18</div>
+                <div style="font-size:11px;color:var(--muted);">This Week</div>
+              </div>
+              <div style="text-align:center;padding:12px;background:var(--bg-elevated);border-radius:10px;">
+                <div style="font-size:24px;font-weight:800;color:var(--success);">89</div>
+                <div style="font-size:11px;color:var(--muted);">This Month</div>
+              </div>
+              <div style="text-align:center;padding:12px;background:var(--bg-elevated);border-radius:10px;">
+                <div style="font-size:24px;font-weight:800;color:var(--danger);">2</div>
+                <div style="font-size:11px;color:var(--muted);">Rescheduled</div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- CAMPAIGNS -->
+  <div class="page-section" id="page-campaigns">
+    <div class="page-content">
+      <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:16px;margin-bottom:24px;">
+        <div class="stat-card">
+          <div class="stat-icon" style="background:var(--primary-glow);color:var(--primary);"><i class="fa-solid fa-envelope"></i></div>
+          <div class="stat-value" style="font-size:24px;">1,247</div>
+          <div class="stat-label">Messages Sent (30d)</div>
+        </div>
+        <div class="stat-card">
+          <div class="stat-icon" style="background:var(--accent-glow);color:var(--accent);"><i class="fa-solid fa-reply"></i></div>
+          <div class="stat-value" style="font-size:24px;">38.4%</div>
+          <div class="stat-label">Response Rate</div>
+        </div>
+        <div class="stat-card">
+          <div class="stat-icon" style="background:rgba(6,182,212,0.12);color:var(--info);"><i class="fa-solid fa-rotate-left"></i></div>
+          <div class="stat-value" style="font-size:24px;">42</div>
+          <div class="stat-label">Patients Reactivated</div>
+        </div>
+      </div>
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:16px;margin-bottom:24px;">
+        <div class="card"><div class="card-header"><div class="card-title">Campaign ROI</div></div><div class="chart-wrap" style="height:200px;"><canvas id="campaignROIChart"></canvas></div></div>
+        <div class="card"><div class="card-header"><div class="card-title">Message Channel Split</div></div><div class="chart-wrap" style="height:200px;"><canvas id="channelChart"></canvas></div></div>
+      </div>
+      <div class="card">
+        <div class="card-header"><div class="card-title">Active Campaigns</div><button class="btn btn-primary btn-sm" onclick="showToast('Campaign builder opened','info')"><i class="fa-solid fa-plus"></i> New Campaign</button></div>
+        <div id="campaignsList" style="display:grid;grid-template-columns:repeat(2,1fr);gap:16px;"></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- PATIENTS -->
+  <div class="page-section" id="page-patients">
+    <div class="page-content">
+      <div style="display:grid;grid-template-columns:repeat(4,1fr);gap:16px;margin-bottom:24px;">
+        <div class="stat-card">
+          <div class="stat-icon" style="background:var(--primary-glow);color:var(--primary);"><i class="fa-solid fa-user-check"></i></div>
+          <div class="stat-value" style="font-size:24px;">312</div>
+          <div class="stat-label">Active Patients</div>
+        </div>
+        <div class="stat-card">
+          <div class="stat-icon" style="background:var(--accent-glow);color:var(--accent);"><i class="fa-solid fa-star"></i></div>
+          <div class="stat-value" style="font-size:24px;">4.8</div>
+          <div class="stat-label">Avg Review Score</div>
+        </div>
+        <div class="stat-card">
+          <div class="stat-icon" style="background:rgba(6,182,212,0.12);color:var(--info);"><i class="fa-solid fa-arrow-rotate-right"></i></div>
+          <div class="stat-value" style="font-size:24px;">67%</div>
+          <div class="stat-label">Retention Rate</div>
+        </div>
+        <div class="stat-card">
+          <div class="stat-icon" style="background:var(--danger-dim);color:var(--danger);"><i class="fa-solid fa-clock-rotate-left"></i></div>
+          <div class="stat-value" style="font-size:24px;">28</div>
+          <div class="stat-label">Inactive (30d+)</div>
+        </div>
+      </div>
+      <div style="display:grid;grid-template-columns:2fr 1fr;gap:16px;">
+        <div class="card" style="overflow-x:auto;">
+          <div class="card-header">
+            <div class="card-title">Patient Directory</div>
+            <div class="search-wrap" style="width:200px;">
+              <i class="fa-solid fa-magnifying-glass"></i>
+              <input class="search-input" placeholder="Search patients..." aria-label="Search patients">
+            </div>
+          </div>
+          <table class="patient-table" id="patientsTable"></table>
+        </div>
+        <div class="card">
+          <div class="card-header"><div class="card-title">Retention Trend</div></div>
+          <div class="chart-wrap" style="height:280px;"><canvas id="retentionChart"></canvas></div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- AI RECEPTIONIST -->
+  <div class="page-section" id="page-ai-receptionist">
+    <div class="page-content">
+      <div style="display:grid;grid-template-columns:1fr 360px;gap:20px;">
+        <div>
+          <div class="chat-container" id="chatContainer">
+            <div class="chat-header">
+              <div style="width:36px;height:36px;border-radius:10px;background:var(--primary-glow);display:flex;align-items:center;justify-content:center;color:var(--primary);"><i class="fa-solid fa-robot"></i></div>
+              <div>
+                <div style="font-size:14px;font-weight:700;">ClinicFlow AI Receptionist</div>
+                <div style="font-size:12px;color:var(--muted);display:flex;align-items:center;gap:6px;"><span class="chat-status-dot"></span> Active — Handling incoming leads</div>
+              </div>
+              <div style="margin-left:auto;display:flex;gap:8px;">
+                <span class="tag" style="background:var(--primary-glow);color:var(--primary);">Voice</span>
+                <span class="tag" style="background:var(--accent-glow);color:var(--accent);">SMS</span>
+                <span class="tag" style="background:rgba(6,182,212,0.12);color:var(--info);">Web</span>
+              </div>
+            </div>
+            <div class="chat-messages" id="chatMessages"></div>
+            <div class="chat-input-area">
+              <input type="text" id="chatInput" placeholder="Simulate a patient message..." aria-label="Chat input" onkeydown="if(event.key==='Enter')sendChat()">
+              <button class="btn btn-primary btn-sm" onclick="sendChat()"><i class="fa-solid fa-paper-plane"></i></button>
+            </div>
+          </div>
+          <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:12px;margin-top:16px;">
+            <div class="stat-card" style="padding:16px;">
+              <div style="font-size:20px;font-weight:800;color:var(--primary);">156</div>
+              <div style="font-size:11px;color:var(--muted);">Conversations Today</div>
+            </div>
+            <div class="stat-card" style="padding:16px;">
+              <div style="font-size:20px;font-weight:800;color:var(--accent);">1.8s</div>
+              <div style="font-size:11px;color:var(--muted);">Avg Response Time</div>
+            </div>
+            <div class="stat-card" style="padding:16px;">
+              <div style="font-size:20px;font-weight:800;color:var(--success);">94%</div>
+              <div style="font-size:11px;color:var(--muted);">Qualification Accuracy</div>
+            </div>
+          </div>
+        </div>
+        <div>
+          <div class="card" style="margin-bottom:16px;">
+            <div class="card-header"><div class="card-title">AI Guardrails</div></div>
+            <div style="display:flex;flex-direction:column;gap:10px;">
+              <div style="display:flex;align-items:center;justify-content:space-between;padding:10px;background:var(--bg-elevated);border-radius:8px;"><div style="font-size:12px;font-weight:600;">HIPAA Compliance</div><span class="status-dot online"></span></div>
+              <div style="display:flex;align-items:center;justify-content:space-between;padding:10px;background:var(--bg-elevated);border-radius:8px;"><div style="font-size:12px;font-weight:600;">No Medical Advice</div><span class="status-dot online"></span></div>
+              <div style="display:flex;align-items:center;justify-content:space-between;padding:10px;background:var(--bg-elevated);border-radius:8px;"><div style="font-size:12px;font-weight:600;">Price Transparency</div><span class="status-dot online"></span></div>
+              <div style="display:flex;align-items:center;justify-content:space-between;padding:10px;background:var(--bg-elevated);border-radius:8px;"><div style="font-size:12px;font-weight:600;">Hallucination Guard</div><span class="status-dot online"></span></div>
+              <div style="display:flex;align-items:center;justify-content:space-between;padding:10px;background:var(--bg-elevated);border-radius:8px;"><div style="font-size:12px;font-weight:600;">Escalation Trigger</div><span class="status-dot warning"></span></div>
+            </div>
+          </div>
+          <div class="card" style="margin-bottom:16px;">
+            <div class="card-header"><div class="card-title">Qualification Rules</div></div>
+            <div style="font-size:12px;color:var(--fg-secondary);line-height:1.8;">
+              <div style="display:flex;align-items:start;gap:8px;margin-bottom:8px;"><i class="fa-solid fa-check" style="color:var(--primary);margin-top:3px;font-size:10px;"></i> Service interest identified</div>
+              <div style="display:flex;align-items:start;gap:8px;margin-bottom:8px;"><i class="fa-solid fa-check" style="color:var(--primary);margin-top:3px;font-size:10px;"></i> Budget range confirmed or flexible</div>
+              <div style="display:flex;align-items:start;gap:8px;margin-bottom:8px;"><i class="fa-solid fa-check" style="color:var(--primary);margin-top:3px;font-size:10px;"></i> Urgency level assessed (1-5)</div>
+              <div style="display:flex;align-items:start;gap:8px;margin-bottom:8px;"><i class="fa-solid fa-check" style="color:var(--primary);margin-top:3px;font-size:10px;"></i> Location within service area</div>
+              <div style="display:flex;align-items:start;gap:8px;"><i class="fa-solid fa-check" style="color:var(--primary);margin-top:3px;font-size:10px;"></i> No scheduling conflicts</div>
+            </div>
+          </div>
+          <div class="card">
+            <div class="card-header"><div class="card-title">Knowledge Base</div></div>
+            <div style="display:flex;flex-direction:column;gap:6px;">
+              <div style="padding:8px 12px;background:var(--bg-elevated);border-radius:8px;font-size:12px;display:flex;align-items:center;gap:8px;"><i class="fa-solid fa-file-lines" style="color:var(--primary);"></i> Service Pricing Guide</div>
+              <div style="padding:8px 12px;background:var(--bg-elevated);border-radius:8px;font-size:12px;display:flex;align-items:center;gap:8px;"><i class="fa-solid fa-file-lines" style="color:var(--primary);"></i> Insurance Policy FAQ</div>
+              <div style="padding:8px 12px;background:var(--bg-elevated);border-radius:8px;font-size:12px;display:flex;align-items:center;gap:8px;"><i class="fa-solid fa-file-lines" style="color:var(--primary);"></i> Aftercare Instructions</div>
+              <div style="padding:8px 12px;background:var(--bg-elevated);border-radius:8px;font-size:12px;display:flex;align-items:center;gap:8px;"><i class="fa-solid fa-file-lines" style="color:var(--accent);"></i> Cancellation Policy</div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- AUTOMATIONS -->
+  <div class="page-section" id="page-automations">
+    <div class="page-content">
+      <div style="display:grid;grid-template-columns:repeat(4,1fr);gap:16px;margin-bottom:24px;">
+        <div class="stat-card"><div class="stat-icon" style="background:var(--primary-glow);color:var(--primary);"><i class="fa-solid fa-bolt"></i></div><div class="stat-value" style="font-size:24px;">12</div><div class="stat-label">Active Workflows</div></div>
+        <div class="stat-card"><div class="stat-icon" style="background:var(--accent-glow);color:var(--accent);"><i class="fa-solid fa-fire"></i></div><div class="stat-value" style="font-size:24px;">3,847</div><div class="stat-label">Executions (30d)</div></div>
+        <div class="stat-card"><div class="stat-icon" style="background:rgba(6,182,212,0.12);color:var(--info);"><i class="fa-solid fa-circle-check"></i></div><div class="stat-value" style="font-size:24px;">99.2%</div><div class="stat-label">Success Rate</div></div>
+        <div class="stat-card"><div class="stat-icon" style="background:var(--danger-dim);color:var(--danger);"><i class="fa-solid fa-triangle-exclamation"></i></div><div class="stat-value" style="font-size:24px;">3</div><div class="stat-label">Failed (7d)</div></div>
+      </div>
+      <div class="card" style="margin-bottom:20px;">
+        <div class="card-header"><div class="card-title">Integration Status</div></div>
+        <div style="display:grid;grid-template-columns:repeat(6,1fr);gap:12px;" id="integrationGrid"></div>
+      </div>
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:20px;" id="workflowsGrid"></div>
+    </div>
+  </div>
+
+  <!-- SETTINGS -->
+  <div class="page-section" id="page-settings">
+    <div class="page-content">
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:20px;">
+        <div class="card">
+          <div class="card-header"><div class="card-title">Clinic Configuration</div></div>
+          <div style="display:flex;flex-direction:column;gap:16px;">
+            <div><label style="font-size:12px;font-weight:600;color:var(--fg-secondary);display:block;margin-bottom:6px;">Clinic Name</label><input class="search-input" style="padding-left:16px;" value="SmileCare Dental & Aesthetics" aria-label="Clinic name"></div>
+            <div><label style="font-size:12px;font-weight:600;color:var(--fg-secondary);display:block;margin-bottom:6px;">Location</label><input class="search-input" style="padding-left:16px;" value="Austin, Texas" aria-label="Location"></div>
+            <div><label style="font-size:12px;font-weight:600;color:var(--fg-secondary);display:block;margin-bottom:6px;">Working Hours</label><input class="search-input" style="padding-left:16px;" value="Mon–Sat, 9:00 AM – 6:00 PM" aria-label="Working hours"></div>
+            <div><label style="font-size:12px;font-weight:600;color:var(--fg-secondary);display:block;margin-bottom:6px;">Phone (Twilio)</label><input class="search-input" style="padding-left:16px;" value="+1 (512) 555-0147" aria-label="Phone"></div>
+            <button class="btn btn-primary" onclick="showToast('Clinic settings saved','success')"><i class="fa-solid fa-check"></i> Save Changes</button>
+          </div>
+        </div>
+        <div class="card">
+          <div class="card-header"><div class="card-title">Services Management</div></div>
+          <div style="display:flex;flex-direction:column;gap:10px;" id="servicesList"></div>
+          <button class="btn btn-ghost btn-sm" style="margin-top:12px;width:100%;justify-content:center;" onclick="showToast('Add service form opened','info')"><i class="fa-solid fa-plus"></i> Add Service</button>
+        </div>
+        <div class="card">
+          <div class="card-header"><div class="card-title">AI Configuration</div></div>
+          <div style="display:flex;flex-direction:column;gap:16px;">
+            <div><label style="font-size:12px;font-weight:600;color:var(--fg-secondary);display:block;margin-bottom:6px;">OpenAI Model</label><select style="width:100%;background:var(--bg-elevated);border:1px solid var(--border);border-radius:10px;padding:10px 14px;color:var(--fg);font-size:13px;font-family:inherit;outline:none;" aria-label="AI Model"><option>gpt-4o</option><option>gpt-4o-mini</option><option>gpt-4-turbo</option></select></div>
+            <div><label style="font-size:12px;font-weight:600;color:var(--fg-secondary);display:block;margin-bottom:6px;">Temperature: <span id="tempVal">0.3</span></label><input type="range" min="0" max="100" value="30" style="width:100%;accent-color:var(--primary);" oninput="document.getElementById('tempVal').textContent=(this.value/100).toFixed(1)" aria-label="Temperature"></div>
+            <div><label style="font-size:12px;font-weight:600;color:var(--fg-secondary);display:block;margin-bottom:6px;">Max Tokens</label><input class="search-input" style="padding-left:16px;" value="500" aria-label="Max tokens"></div>
+            <button class="btn btn-primary" onclick="showToast('AI settings saved','success')"><i class="fa-solid fa-check"></i> Save AI Config</button>
+          </div>
+        </div>
+        <div class="card">
+          <div class="card-header"><div class="card-title">API Keys & Connections</div></div>
+          <div style="display:flex;flex-direction:column;gap:12px;" id="apiKeysList"></div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Lead Detail Modal -->
+<div class="modal-overlay" id="leadModal">
+  <div class="modal" id="leadModalContent"></div>
+</div>
+
+<script>
+// ===== DATA =====
+const SERVICES = [
+  { name:'Teeth Whitening', price:120, icon:'fa-tooth', color:'var(--primary)' },
+  { name:'Botox', price:300, icon:'fa-syringe', color:'var(--accent)' },
+  { name:'Dental Implants', price:1200, icon:'fa-teeth', color:'var(--info)' },
+  { name:'Dental Cleaning', price:80, icon:'fa-broom', color:'var(--success)' },
+  { name:'Veneers', price:800, icon:'fa-gem', color:'#c084fc' },
+  { name:'Invisalign', price:3500, icon:'fa-align-left', color:'#fb923c' }
+];
+const LEADS = [
+  { id:1, name:'John Doe', phone:'+1 512-555-0101', email:'j***@email.com', service:'Teeth Whitening', source:'Website Form', stage:'booked', budget:'$100-200', urgency:4, date:'2025-01-15', value:120, notes:'Interested in Zoom whitening. Prefers morning slots.' },
+  { id:2, name:'Sarah Smith', phone:'+1 512-555-0102', email:'s***@email.com', service:'Botox', source:'Google Ads', stage:'new', budget:'$250-400', urgency:3, date:'2025-01-18', value:300, notes:'First-time Botox. Needs consultation.' },
+  { id:3, name:'Mike Johnson', phone:'+1 512-555-0103', email:'m***@email.com', service:'Dental Implants', source:'Referral', stage:'follow-up', budget:'$1000+', urgency:5, date:'2025-01-12', value:1200, notes:'Missing molar. Needs bone graft assessment.' },
+  { id:4, name:'Emily Davis', phone:'+1 512-555-0104', email:'e***@email.com', service:'Veneers', source:'Instagram', stage:'qualified', budget:'$600-1000', urgency:2, date:'2025-01-19', value:800, notes:'Wants 6 veneers on upper arch.' },
+  { id:5, name:'Carlos Martinez', phone:'+1 512-555-0105', email:'c***@email.com', service:'Teeth Whitening', source:'SMS Campaign', stage:'booked', budget:'$100-200', urgency:3, date:'2025-01-17', value:120, notes:'Reactivation patient — last visit 45 days ago.' },
+  { id:6, name:'Lisa Chen', phone:'+1 512-555-0106', email:'l***@email.com', service:'Invisalign', source:'Website Form', stage:'new', budget:'$3000+', urgency:1, date:'2025-01-20', value:3500, notes:'Researching options. Needs payment plan info.' },
+  { id:7, name:'Robert Wilson', phone:'+1 512-555-0107', email:'r***@email.com', service:'Dental Cleaning', source:'Walk-in', stage:'treated', budget:'$50-100', urgency:4, date:'2025-01-10', value:80, notes:'Routine cleaning completed. Scheduled 6-month follow-up.' },
+  { id:8, name:'Amanda Torres', phone:'+1 512-555-0108', email:'a***@email.com', service:'Botox', source:'Referral', stage:'qualified', budget:'$250-400', urgency:3, date:'2025-01-16', value:300, notes:'Referred by Lisa Chen. Wants forehead and crow\'s feet.' },
+  { id:9, name:'James Brown', phone:'+1 512-555-0109', email:'j***@email.com', service:'Dental Implants', source:'Google Ads', stage:'new', budget:'$1000+', urgency:2, date:'2025-01-21', value:1200, notes:'Comparing clinics. Price-sensitive.' },
+  { id:10, name:'Sophia Lee', phone:'+1 512-555-0110', email:'s***@email.com', service:'Teeth Whitening', source:'Instagram', stage:'follow-up', budget:'$100-200', urgency:4, date:'2025-01-14', value:120, notes:'Didn\'t book after initial inquiry. Sent follow-up SMS.' },
+  { id:11, name:'David Kim', phone:'+1 512-555-0111', email:'d***@email.com', service:'Veneers', source:'Website Form', stage:'booked', budget:'$600-1000', urgency:3, date:'2025-01-13', value:800, notes:'Consultation booked for next Tuesday.' },
+  { id:12, name:'Rachel Green', phone:'+1 512-555-0112', email:'r***@email.com', service:'Dental Cleaning', source:'SMS Campaign', stage:'treated', budget:'$50-100', urgency:3, date:'2025-01-08', value:80, notes:'Post-visit review request sent. 5-star received.' }
+];
+const STAGES = [
+  { key:'new', label:'New Lead', color:'var(--info)', bg:'rgba(6,182,212,0.12)' },
+  { key:'qualified', label:'Qualified', color:'var(--primary)', bg:'var(--primary-glow)' },
+  { key:'booked', label:'Booked', color:'var(--accent)', bg:'var(--accent-glow)' },
+  { key:'treated', label:'Treated', color:'var(--success)', bg:'rgba(34,197,94,0.12)' },
+  { key:'follow-up', label:'Follow-Up', color:'var(--danger)', bg:'var(--danger-dim)' }
+];
+const APPOINTMENTS = [
+  { time:'9:00 AM', name:'John Doe', service:'Teeth Whitening', status:'confirmed', duration:'45min' },
+  { time:'9:45 AM', name:'David Kim', service:'Veneers Consult', status:'confirmed', duration:'30min' },
+  { time:'10:30 AM', name:'Carlos Martinez', service:'Teeth Whitening', status:'pending', duration:'45min' },
+  { time:'11:30 AM', name:'New Lead — Web', service:'Botox Consult', status:'pending', duration:'20min' },
+  { time:'2:00 PM', name:'Amanda Torres', service:'Botox', status:'confirmed', duration:'30min' },
+  { time:'3:00 PM', name:'Walk-in', service:'Dental Cleaning', status:'rescheduled', duration:'45min' },
+  { time:'4:00 PM', name:'Emily Davis', service:'Veneers Consult', status:'confirmed', duration:'30min' }
+];
+const CAMPAIGNS = [
+  { name:'30-Day Reactivation', type:'SMS', sent:342, opened:189, replied:67, status:'active', roi:'$8,420' },
+  { name:'Post-Visit Review Request', type:'Email + SMS', sent:156, opened:128, replied:94, status:'active', roi:'$3,200' },
+  { name:'Botox Special Offer', type:'SMS', sent:89, opened:61, replied:23, status:'active', roi:'$6,900' },
+  { name:'60-Day Win-Back', type:'Email', sent:214, opened:98, replied:31, status:'paused', roi:'$4,100' },
+  { name:'New Patient Welcome', type:'Email + SMS', sent:78, opened:72, replied:58, status:'active', roi:'$12,800' },
+  { name:'90-Day Re-engagement', type:'SMS', sent:167, opened:54, replied:12, status:'scheduled', roi:'$1,950' }
+];
+const INTEGRATIONS = [
+  { name:'Twilio', icon:'fa-phone', status:'online', desc:'Voice & SMS' },
+  { name:'OpenAI', icon:'fa-brain', status:'online', desc:'GPT-4o' },
+  { name:'GoHighLevel', icon:'fa-funnel-dollar', status:'online', desc:'CRM' },
+  { name:'JotForm', icon:'fa-file-lines', status:'online', desc:'Intake Forms' },
+  { name:'Calendar API', icon:'fa-calendar', status:'online', desc:'Scheduling' },
+  { name:'PMS/EHR', icon:'fa-hospital', status:'warning', desc:'Simulated' }
+];
+const WORKFLOWS = [
+  { name:'Inbound Lead Qualification', desc:'Web form → AI chat → qualify → CRM', nodes:[
+    { icon:'fa-globe', label:'Web Form', desc:'JotForm submission', color:'var(--info)', status:'online' },
+    { icon:'fa-robot', label:'AI Qualify', desc:'OpenAI GPT-4o', color:'var(--primary)', status:'online' },
+    { icon:'fa-funnel-dollar', label:'GHL CRM', desc:'Create/update contact', color:'var(--accent)', status:'online' },
+    { icon:'fa-calendar-check', label:'Book Slot', desc:'Calendar integration', color:'var(--success)', status:'online' }
+  ]},
+  { name:'Missed Call Text Back', desc:'Missed call → wait 60s → AI SMS → book', nodes:[
+    { icon:'fa-phone-slash', label:'Missed Call', desc:'Twilio webhook', color:'var(--danger)', status:'online' },
+    { icon:'fa-clock', label:'Wait 60s', desc:'Delay node', color:'var(--muted)', status:'online' },
+    { icon:'fa-robot', label:'AI SMS', desc:'Personalized message', color:'var(--primary)', status:'online' },
+    { icon:'fa-reply', label:'Reply Handler', desc:'Route response', color:'var(--accent)', status:'online' }
+  ]},
+  { name:'Appointment Reminder', desc:'24h before → SMS → confirm/reschedule', nodes:[
+    { icon:'fa-bell', label:'Trigger', desc:'24h before appt', color:'var(--info)', status:'online' },
+    { icon:'fa-message', label:'Send SMS', desc:'Twilio API', color:'var(--primary)', status:'online' },
+    { icon:'fa-code-branch', label:'Route', desc:'Confirm / Reschedule', color:'var(--accent)', status:'online' },
+    { icon:'fa-calendar-plus', label:'Update', desc:'Sync calendar', color:'var(--success)', status:'online' }
+  ]},
+  { name:'Patient Reactivation', desc:'30/60/90d inactive → AI message → offer', nodes:[
+    { icon:'fa-clock-rotate-left', label:'Inactive Trigger', desc:'30/60/90 day check', color:'var(--danger)', status:'online' },
+    { icon:'fa-robot', label:'AI Personalize', desc:'Context-aware msg', color:'var(--primary)', status:'online' },
+    { icon:'fa-message', label:'Multi-Channel', desc:'SMS + Email', color:'var(--accent)', status:'online' },
+    { icon:'fa-chart-line', label:'Track ROI', desc:'Log conversion', color:'var(--info)', status:'online' }
+  ]}
+];
+const CHAT_SCRIPTS = [
+  { trigger:'hi|hello|hey', response:'Welcome to SmileCare Dental & Aesthetics! I\'m your virtual receptionist. How can I help you today? We offer Teeth Whitening, Botox, Dental Implants, Veneers, and more.' },
+  { trigger:'whitening|bleach', response:'Great choice! Our professional Teeth Whitening is $120 and takes about 45 minutes. Results last 6-12 months. Would you like to book an appointment? I have openings this week.' },
+  { trigger:'botox|wrinkle|inject', response:'Our Botox treatments start at $300 per area. We use FDA-approved products and our board-certified team has performed over 2,000 treatments. Shall I schedule a consultation for you?' },
+  { trigger:'implant|tooth|missing', response:'Dental Implants are $1,200 per implant, which includes the post, abutment, and crown. The process takes 3-6 months. We offer free consultations with 3D imaging. Would you like to book one?' },
+  { trigger:'price|cost|how much|afford', response:'Absolutely! Here\'s a quick overview:\n\n• Teeth Whitening — $120\n• Botox — $300/area\n• Dental Implants — $1,200\n• Veneers — $800/tooth\n• Invisalign — from $3,500\n\nWe also offer flexible payment plans. Which service interests you?' },
+  { trigger:'book|appointment|schedule|available', response:'I\'d love to help you book! We\'re open Mon–Sat, 9 AM to 6 PM. I have availability:\n\n• Tomorrow at 9:45 AM\n• Wednesday at 10:30 AM\n• Thursday at 2:00 PM\n\nWhich works best for you?' },
+  { trigger:'insurance|cover|plan', response:'We accept most major dental insurance plans including Delta Dental, Cigna, Aetna, and MetLife. For cosmetic procedures like Botox and whitening, insurance typically doesn\'t cover, but we offer payment plans. I can have our billing team verify your coverage — what\'s your insurance provider?' },
+  { trigger:'cancel|reschedule', response:'No problem at all! To reschedule, I just need your name or the date/time of your current appointment. We ask for at least 24 hours notice to avoid a cancellation fee. When would you prefer to come in instead?' },
+  { trigger:'thank|bye|goodbye', response:'You\'re welcome! If you need anything else, don\'t hesitate to reach out. You can also call us at (512) 555-0147. Have a wonderful day!' }
+];
+const DEFAULT_RESPONSE = 'Thanks for reaching out! Let me help you with that. Could you tell me a bit more about what you\'re looking for? We specialize in dental and aesthetic treatments, and I can provide pricing, availability, or schedule a consultation for you.';
+
+// ===== STATE =====
+let currentPage = 'dashboard';
+let calDate = new Date();
+let selectedCalDate = new Date();
+let chatHistory = [];
+
+// ===== CHART INSTANCE STORE =====
+// Every chart is stored here so we can destroy + recreate or resize safely
+const chartStore = {};
+
+// Safely create or recreate a chart — destroys previous instance first
+function safeChart(id, config) {
+  if (chartStore[id]) {
+    chartStore[id].destroy();
+    chartStore[id] = null;
+  }
+  const el = document.getElementById(id);
+  if (!el) return null;
+  chartStore[id] = new Chart(el, config);
+  return chartStore[id];
+}
+
+// Resize a chart if it exists (for page re-visits)
+function resizeChart(id) {
+  if (chartStore[id]) {
+    try { chartStore[id].resize(); } catch(e) {}
+  }
+}
+
+// Resize all charts belonging to a page
+function resizePageCharts(page) {
+  const map = {
+    dashboard: ['revenueChart','sourceChart','pipelineChart'],
+    campaigns: ['campaignROIChart','channelChart'],
+    patients: ['retentionChart']
+  };
+  (map[page]||[]).forEach(resizeChart);
+}
+
+// ===== NAVIGATION =====
+function navigate(page) {
+  currentPage = page;
+  document.querySelectorAll('.nav-item').forEach(n => n.classList.toggle('active', n.dataset.page === page));
+  document.querySelectorAll('.page-section').forEach(s => s.classList.toggle('active', s.id === 'page-' + page));
+
+  const titles = {
+    dashboard: ['Dashboard', 'Overview of your clinic automation performance'],
+    leads: ['Leads & Pipeline', 'Track and manage patient leads through qualification'],
+    calendar: ['Appointment Calendar', 'Manage bookings and scheduling'],
+    campaigns: ['Campaigns', 'Patient reactivation and follow-up campaigns'],
+    patients: ['Patients', 'Patient directory and retention analytics'],
+    'ai-receptionist': ['AI Receptionist', 'Live AI conversation simulator and guardrails'],
+    automations: ['Automations', 'Workflow engine and integration status'],
+    settings: ['Settings', 'Clinic configuration and API management']
+  };
+  document.getElementById('pageTitle').textContent = titles[page][0];
+  document.getElementById('pageSubtitle').textContent = titles[page][1];
+
+  // Page-specific init — use requestAnimationFrame to ensure layout is computed
+  if (page === 'dashboard') {
+    requestAnimationFrame(() => { requestAnimationFrame(() => { initDashboardCharts(); }); });
+  }
+  if (page === 'leads') renderLeads();
+  if (page === 'calendar') renderCalendar();
+  if (page === 'campaigns') {
+    requestAnimationFrame(() => { requestAnimationFrame(() => { initCampaignCharts(); }); });
+  }
+  if (page === 'patients') {
+    requestAnimationFrame(() => { requestAnimationFrame(() => { initPatientsPage(); }); });
+  }
+  if (page === 'ai-receptionist') initChat();
+  if (page === 'automations') renderAutomations();
+  if (page === 'settings') renderSettings();
+}
+
+// ===== TOAST =====
+function showToast(msg, type) {
+  const icons = { success:'fa-circle-check', info:'fa-circle-info', warning:'fa-triangle-exclamation', error:'fa-circle-xmark' };
+  const colors = { success:'var(--success)', info:'var(--info)', warning:'var(--accent)', error:'var(--danger)' };
+  const toast = document.createElement('div');
+  toast.className = 'toast';
+  toast.innerHTML = '<i class="fa-solid '+icons[type]+'" style="color:'+colors[type]+';font-size:16px;"></i>'+msg;
+  document.getElementById('toastContainer').appendChild(toast);
+  setTimeout(() => { toast.classList.add('leaving'); setTimeout(() => toast.remove(), 300); }, 3500);
+}
+
+// ===== MODAL =====
+function openLeadModal(leadId) {
+  const lead = LEADS.find(l => l.id === leadId);
+  if (!lead) return;
+  const stage = STAGES.find(s => s.key === lead.stage);
+  const svc = SERVICES.find(s => s.name === lead.service);
+  document.getElementById('leadModalContent').innerHTML =
+    '<div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:24px;">'+
+    '<div style="display:flex;align-items:center;gap:14px;">'+
+    '<div style="width:48px;height:48px;border-radius:14px;background:'+stage.bg+';display:flex;align-items:center;justify-content:center;color:'+stage.color+';font-weight:800;font-size:16px;">'+lead.name.split(' ').map(function(n){return n[0]}).join('')+'</div>'+
+    '<div><div style="font-size:18px;font-weight:700;">'+lead.name+'</div><div style="font-size:13px;color:var(--muted);">'+lead.phone+'</div></div></div>'+
+    '<button onclick="closeLeadModal()" style="background:none;border:none;color:var(--muted);cursor:pointer;font-size:18px;padding:4px;"><i class="fa-solid fa-xmark"></i></button></div>'+
+    '<div style="display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-bottom:20px;">'+
+    '<div style="padding:12px;background:var(--bg-elevated);border-radius:10px;"><div style="font-size:11px;color:var(--muted);margin-bottom:4px;">Service</div><div style="font-size:14px;font-weight:600;color:'+(svc?svc.color:'var(--fg)')+';"><i class="fa-solid '+(svc?svc.icon:'fa-circle')+'" style="margin-right:6px;"></i>'+lead.service+'</div></div>'+
+    '<div style="padding:12px;background:var(--bg-elevated);border-radius:10px;"><div style="font-size:11px;color:var(--muted);margin-bottom:4px;">Stage</div><span class="tag" style="background:'+stage.bg+';color:'+stage.color+';">'+stage.label+'</span></div>'+
+    '<div style="padding:12px;background:var(--bg-elevated);border-radius:10px;"><div style="font-size:11px;color:var(--muted);margin-bottom:4px;">Budget</div><div style="font-size:14px;font-weight:600;">'+lead.budget+'</div></div>'+
+    '<div style="padding:12px;background:var(--bg-elevated);border-radius:10px;"><div style="font-size:11px;color:var(--muted);margin-bottom:4px;">Urgency</div><div style="font-size:14px;font-weight:600;">'+
+    Array(lead.urgency).fill('<i class="fa-solid fa-fire" style="color:var(--accent);margin-right:3px;"></i>').join('')+
+    Array(5-lead.urgency).fill('<i class="fa-regular fa-fire" style="color:var(--border);margin-right:3px;"></i>').join('')+
+    '</div></div>'+
+    '<div style="padding:12px;background:var(--bg-elevated);border-radius:10px;"><div style="font-size:11px;color:var(--muted);margin-bottom:4px;">Source</div><div style="font-size:14px;font-weight:600;">'+lead.source+'</div></div>'+
+    '<div style="padding:12px;background:var(--bg-elevated);border-radius:10px;"><div style="font-size:11px;color:var(--muted);margin-bottom:4px;">Value</div><div style="font-size:14px;font-weight:700;color:var(--primary);">$'+lead.value+'</div></div></div>'+
+    '<div style="margin-bottom:20px;"><div style="font-size:12px;font-weight:600;color:var(--fg-secondary);margin-bottom:8px;">Notes</div><div style="padding:12px;background:var(--bg-elevated);border-radius:10px;font-size:13px;color:var(--fg-secondary);line-height:1.6;">'+lead.notes+'</div></div>'+
+    '<div style="display:flex;gap:8px;">'+
+    '<button class="btn btn-primary" onclick="showToast(\'Moving to next stage...\',\'success\');closeLeadModal();"><i class="fa-solid fa-arrow-right"></i> Advance Stage</button>'+
+    '<button class="btn btn-ghost" onclick="showToast(\'SMS sent\',\'success\');closeLeadModal();"><i class="fa-solid fa-message"></i> Send SMS</button>'+
+    '<button class="btn btn-ghost" onclick="showToast(\'Calling...\',\'info\');closeLeadModal();"><i class="fa-solid fa-phone"></i> Call</button></div>';
+  document.getElementById('leadModal').classList.add('active');
+}
+function closeLeadModal() { document.getElementById('leadModal').classList.remove('active'); }
+document.getElementById('leadModal').addEventListener('click', function(e) { if (e.target.id === 'leadModal') closeLeadModal(); });
+document.addEventListener('keydown', function(e) { if (e.key === 'Escape') closeLeadModal(); });
+
+// ===== DASHBOARD CHARTS =====
+function initDashboardCharts() {
+  // Revenue Chart
+  var revCtx = document.getElementById('revenueChart');
+  if (!revCtx) return;
+  var revGrad = revCtx.getContext('2d').createLinearGradient(0, 0, 0, 220);
+  revGrad.addColorStop(0, 'rgba(16,185,129,0.2)');
+  revGrad.addColorStop(1, 'rgba(16,185,129,0.0)');
+  var bookGrad = revCtx.getContext('2d').createLinearGradient(0, 0, 0, 220);
+  bookGrad.addColorStop(0, 'rgba(245,158,11,0.15)');
+  bookGrad.addColorStop(1, 'rgba(245,158,11,0.0)');
+
+  safeChart('revenueChart', {
+    type:'line',
+    data:{
+      labels:['Mon','Tue','Wed','Thu','Fri','Sat','Sun'],
+      datasets:[
+        { label:'Revenue', data:[4200,5800,4900,7200,6100,8400,3200], borderColor:'#10b981', backgroundColor:revGrad, fill:true, tension:0.4, borderWidth:2, pointRadius:0, pointHoverRadius:5, pointHoverBackgroundColor:'#10b981' },
+        { label:'Bookings', data:[8,12,9,15,11,18,5], borderColor:'#f59e0b', backgroundColor:bookGrad, fill:true, tension:0.4, borderWidth:2, pointRadius:0, pointHoverRadius:5, pointHoverBackgroundColor:'#f59e0b', yAxisID:'y1' }
+      ]
+    },
+    options:{
+      responsive:true, maintainAspectRatio:false,
+      animation:{ duration:600, easing:'easeOutQuart' },
+      plugins:{ legend:{ display:true, position:'top', align:'end', labels:{ color:'#5e7266', font:{size:11,family:'DM Sans'}, boxWidth:12, padding:16, usePointStyle:false } } },
+      scales:{
+        x:{ grid:{color:'rgba(30,45,37,0.5)'}, ticks:{color:'#5e7266',font:{size:11}} },
+        y:{ grid:{color:'rgba(30,45,37,0.5)'}, ticks:{color:'#5e7266',font:{size:11},callback:function(v){return '$'+v/1000+'k'}}, position:'left' },
+        y1:{ grid:{display:false}, ticks:{color:'#5e7266',font:{size:11}}, position:'right' }
+      },
+      interaction:{ mode:'index', intersect:false }
+    }
+  });
+
+  // Source Chart
+  safeChart('sourceChart', {
+    type:'doughnut',
+    data:{
+      labels:['Website','Google Ads','Referral','SMS Campaign','Instagram','Walk-in'],
+      datasets:[{ data:[38,24,18,10,7,3], backgroundColor:['#10b981','#f59e0b','#06b6d4','#22c55e','#c084fc','#fb923c'], borderWidth:0, hoverOffset:6 }]
+    },
+    options:{
+      responsive:true, maintainAspectRatio:false, cutout:'68%',
+      animation:{ duration:600, easing:'easeOutQuart' },
+      plugins:{ legend:{ position:'bottom', labels:{ color:'#5e7266', font:{size:11,family:'DM Sans'}, padding:12, boxWidth:10 } } }
+    }
+  });
+
+  // Pipeline Chart
+  safeChart('pipelineChart', {
+    type:'bar',
+    data:{
+      labels:['New','Qualified','Booked','Treated','Follow-Up'],
+      datasets:[{
+        data:[LEADS.filter(function(l){return l.stage==='new'}).length, LEADS.filter(function(l){return l.stage==='qualified'}).length, LEADS.filter(function(l){return l.stage==='booked'}).length, LEADS.filter(function(l){return l.stage==='treated'}).length, LEADS.filter(function(l){return l.stage==='follow-up'}).length],
+        backgroundColor:['rgba(6,182,212,0.7)','rgba(16,185,129,0.7)','rgba(245,158,11,0.7)','rgba(34,197,94,0.7)','rgba(239,68,68,0.7)'],
+        borderRadius:8, borderSkipped:false, barThickness:28
+      }]
+    },
+    options:{
+      responsive:true, maintainAspectRatio:false, indexAxis:'y',
+      animation:{ duration:600, easing:'easeOutQuart' },
+      plugins:{ legend:{display:false} },
+      scales:{
+        x:{ grid:{color:'rgba(30,45,37,0.5)'}, ticks:{color:'#5e7266',font:{size:11},stepSize:1} },
+        y:{ grid:{display:false}, ticks:{color:'#a3b5a8',font:{size:12,weight:600}} }
+      }
+    }
+  });
+
+  // Upcoming appointments
+  var statusColors = { confirmed:'background:rgba(34,197,94,0.12);color:#22c55e', pending:'background:rgba(245,158,11,0.12);color:#f59e0b', rescheduled:'background:rgba(239,68,68,0.12);color:#ef4444' };
+  document.getElementById('upcomingAppts').innerHTML = APPOINTMENTS.slice(0,4).map(function(a){
+    return '<div class="appt-item"><div class="appt-time">'+a.time+'</div><div class="appt-info"><div class="appt-name">'+a.name+'</div><div class="appt-service">'+a.service+' &bull; '+a.duration+'</div></div><div class="appt-status" style="'+statusColors[a.status]+'">'+a.status.charAt(0).toUpperCase()+a.status.slice(1)+'</div></div>';
+  }).join('');
+
+  // Activity feed
+  var activities = [
+    { icon:'fa-user-plus', color:'var(--info)', text:'New lead: <strong>Lisa Chen</strong> — Invisalign inquiry', time:'2m ago' },
+    { icon:'fa-calendar-check', color:'var(--success)', text:'<strong>John Doe</strong> confirmed appointment', time:'15m ago' },
+    { icon:'fa-robot', color:'var(--primary)', text:'AI qualified lead <strong>James Brown</strong> via SMS', time:'32m ago' },
+    { icon:'fa-star', color:'var(--accent)', text:'<strong>Rachel Green</strong> left a 5-star review', time:'1h ago' },
+    { icon:'fa-message', color:'var(--primary)', text:'Follow-up sent to <strong>Sophia Lee</strong>', time:'2h ago' },
+    { icon:'fa-rotate-left', color:'var(--danger)', text:'<strong>Carlos Martinez</strong> reactivated (45d inactive)', time:'3h ago' }
+  ];
+  document.getElementById('activityFeed').innerHTML = activities.map(function(a){
+    return '<div style="display:flex;align-items:start;gap:10px;padding:8px 0;border-bottom:1px solid var(--border);">'+
+    '<div style="width:28px;height:28px;border-radius:8px;background:'+a.color+'15;color:'+a.color+';display:flex;align-items:center;justify-content:center;font-size:11px;flex-shrink:0;"><i class="fa-solid '+a.icon+'"></i></div>'+
+    '<div style="flex:1;font-size:12px;line-height:1.5;color:var(--fg-secondary);">'+a.text+'</div>'+
+    '<div style="font-size:10px;color:var(--muted);white-space:nowrap;">'+a.time+'</div></div>';
+  }).join('');
+}
+
+function switchRevenueTab(btn, period) {
+  btn.parentElement.querySelectorAll('.tab-btn').forEach(function(b){b.classList.remove('active');});
+  btn.classList.add('active');
+  showToast('Switched to '+period+' view','info');
+}
+
+// ===== LEADS =====
+function renderLeads() {
+  var board = document.getElementById('kanbanView');
+  board.innerHTML = STAGES.map(function(stage){
+    var leads = LEADS.filter(function(l){return l.stage===stage.key;});
+    return '<div class="kanban-col"><div class="kanban-col-header"><div class="kanban-col-title" style="color:'+stage.color+';">'+stage.label+'</div><div class="kanban-col-count">'+leads.length+'</div></div><div class="kanban-cards">'+
+    leads.map(function(lead){
+      var s = SERVICES.find(function(x){return x.name===lead.service;});
+      return '<div class="kanban-card" onclick="openLeadModal('+lead.id+')">'+
+        '<div style="display:flex;align-items:center;gap:10px;margin-bottom:8px;"><div class="lead-avatar" style="background:'+stage.bg+';color:'+stage.color+';">'+lead.name.split(' ').map(function(n){return n[0]}).join('')+'</div><div class="lead-name">'+lead.name+'</div></div>'+
+        '<div class="lead-service" style="color:'+(s?s.color:'var(--fg)')+';"><i class="fa-solid '+(s?s.icon:'fa-circle')+'" style="font-size:10px;"></i> '+lead.service+'</div>'+
+        '<div class="lead-meta"><span><i class="fa-solid fa-dollar-sign"></i> '+lead.budget+'</span><span><i class="fa-solid fa-fire"></i> '+lead.urgency+'/5</span><span>'+lead.source+'</span></div></div>';
+    }).join('')+'</div></div>';
+  }).join('');
+
+  var table = document.getElementById('leadsTable');
+  table.innerHTML = '<thead><tr><th>Lead</th><th>Service</th><th>Source</th><th>Stage</th><th>Budget</th><th>Urgency</th><th>Value</th><th>Date</th><th></th></tr></thead><tbody>'+
+  LEADS.map(function(lead){
+    var stage = STAGES.find(function(s){return s.key===lead.stage;});
+    var svc = SERVICES.find(function(s){return s.name===lead.service;});
+    return '<tr><td><div style="display:flex;align-items:center;gap:10px;"><div style="width:32px;height:32px;border-radius:8px;background:'+stage.bg+';color:'+stage.color+';display:flex;align-items:center;justify-content:center;font-size:11px;font-weight:700;">'+lead.name.split(' ').map(function(n){return n[0]}).join('')+'</div><div><div style="font-weight:600;">'+lead.name+'</div><div style="font-size:11px;color:var(--muted);">'+lead.phone+'</div></div></div></td>'+
+    '<td><span style="color:'+(svc?svc.color:'')+';font-weight:600;"><i class="fa-solid '+(svc?svc.icon:'')+'" style="margin-right:4px;font-size:11px;"></i>'+lead.service+'</span></td>'+
+    '<td style="color:var(--fg-secondary);">'+lead.source+'</td><td><span class="tag" style="background:'+stage.bg+';color:'+stage.color+';">'+stage.label+'</span></td>'+
+    '<td style="color:var(--fg-secondary);">'+lead.budget+'</td>'+
+    '<td>'+Array(lead.urgency).fill('<i class="fa-solid fa-fire" style="color:var(--accent);font-size:10px;margin-right:1px;"></i>').join('')+Array(5-lead.urgency).fill('<i class="fa-regular fa-fire" style="color:var(--border);font-size:10px;margin-right:1px;"></i>').join('')+'</td>'+
+    '<td style="font-weight:700;color:var(--primary);">$'+lead.value+'</td><td style="color:var(--muted);font-size:12px;">'+lead.date+'</td>'+
+    '<td><button class="btn btn-ghost btn-sm" onclick="openLeadModal('+lead.id+')" style="padding:4px 10px;"><i class="fa-solid fa-ellipsis"></i></button></td></tr>';
+  }).join('')+'</tbody>';
+}
+
+function switchLeadView(btn, view) {
+  btn.parentElement.querySelectorAll('.tab-btn').forEach(function(b){b.classList.remove('active');});
+  btn.classList.add('active');
+  document.getElementById('kanbanView').style.display = view==='kanban'?'flex':'none';
+  document.getElementById('listView').style.display = view==='list'?'block':'none';
+}
+
+// ===== CALENDAR =====
+function renderCalendar() {
+  var months = ['January','February','March','April','May','June','July','August','September','October','November','December'];
+  document.getElementById('calMonthTitle').textContent = months[calDate.getMonth()]+' '+calDate.getFullYear();
+  var grid = document.getElementById('calGrid');
+  var days = ['Sun','Mon','Tue','Wed','Thu','Fri','Sat'];
+  var html = days.map(function(d){return '<div class="cal-day-header">'+d+'</div>';}).join('');
+  var firstDay = new Date(calDate.getFullYear(), calDate.getMonth(), 1).getDay();
+  var daysInMonth = new Date(calDate.getFullYear(), calDate.getMonth()+1, 0).getDate();
+  var prevDays = new Date(calDate.getFullYear(), calDate.getMonth(), 0).getDate();
+  var today = new Date();
+  var apptDays = [3,5,8,10,12,14,15,17,19,21,22,24,26,28];
+  for (var i=firstDay-1;i>=0;i--) html+='<div class="cal-day other-month">'+(prevDays-i)+'</div>';
+  for (var d=1;d<=daysInMonth;d++) {
+    var isToday = d===today.getDate()&&calDate.getMonth()===today.getMonth()&&calDate.getFullYear()===today.getFullYear();
+    var isSelected = d===selectedCalDate.getDate()&&calDate.getMonth()===selectedCalDate.getMonth()&&calDate.getFullYear()===selectedCalDate.getFullYear();
+    var hasAppt = apptDays.indexOf(d)!==-1;
+    var dotHtml = hasAppt?'<div class="cal-dots"><div class="cal-dot" style="background:var(--primary);"></div></div>':'';
+    html+='<div class="cal-day'+(isToday?' today':'')+(isSelected?' selected':'')+'" onclick="selectCalDate('+d+')">'+d+dotHtml+'</div>';
+  }
+  var remaining = 42-(firstDay+daysInMonth);
+  for (var i=1;i<=remaining;i++) html+='<div class="cal-day other-month">'+i+'</div>';
+  grid.innerHTML = html;
+  renderCalAppts();
+}
+function selectCalDate(d) { selectedCalDate=new Date(calDate.getFullYear(),calDate.getMonth(),d); renderCalendar(); }
+function changeMonth(dir) { calDate.setMonth(calDate.getMonth()+dir); renderCalendar(); }
+function renderCalAppts() {
+  var selAppts = selectedCalDate.getDate()<=15?APPOINTMENTS:APPOINTMENTS.slice(0,3);
+  var dateStr = selectedCalDate.toLocaleDateString('en-US',{weekday:'long',month:'long',day:'numeric'});
+  document.getElementById('calSelectedDate').textContent = dateStr;
+  var statusColors = { confirmed:'background:rgba(34,197,94,0.12);color:#22c55e', pending:'background:rgba(245,158,11,0.12);color:#f59e0b', rescheduled:'background:rgba(239,68,68,0.12);color:#ef4444' };
+  document.getElementById('calApptList').innerHTML = selAppts.length?selAppts.map(function(a){
+    return '<div class="appt-item"><div class="appt-time">'+a.time+'</div><div class="appt-info"><div class="appt-name">'+a.name+'</div><div class="appt-service">'+a.service+' &bull; '+a.duration+'</div></div><div class="appt-status" style="'+statusColors[a.status]+'">'+a.status.charAt(0).toUpperCase()+a.status.slice(1)+'</div></div>';
+  }).join(''):'<div style="text-align:center;padding:20px;color:var(--muted);font-size:13px;">No appointments for this date</div>';
+}
+
+// ===== CAMPAIGNS =====
+function initCampaignCharts() {
+  safeChart('campaignROIChart', {
+    type:'bar',
+    data:{
+      labels:['30d Reactivation','Review Request','Botox Offer','60d Win-Back','Welcome','90d Re-engage'],
+      datasets:[{ label:'ROI ($)', data:[8420,3200,6900,4100,12800,1950], backgroundColor:'rgba(16,185,129,0.6)', borderRadius:6, borderSkipped:false, barThickness:20 }]
+    },
+    options:{
+      responsive:true, maintainAspectRatio:false,
+      animation:{ duration:600, easing:'easeOutQuart' },
+      plugins:{ legend:{display:false} },
+      scales:{
+        x:{ grid:{display:false}, ticks:{color:'#5e7266',font:{size:9},maxRotation:45,minRotation:45} },
+        y:{ grid:{color:'rgba(30,45,37,0.5)'}, ticks:{color:'#5e7266',font:{size:11},callback:function(v){return '$'+v/1000+'k'}} }
+      }
+    }
+  });
+
+  safeChart('channelChart', {
+    type:'doughnut',
+    data:{
+      labels:['SMS','Email','SMS + Email'],
+      datasets:[{ data:[52,28,20], backgroundColor:['#10b981','#f59e0b','#06b6d4'], borderWidth:0 }]
+    },
+    options:{
+      responsive:true, maintainAspectRatio:false, cutout:'65%',
+      animation:{ duration:600, easing:'easeOutQuart' },
+      plugins:{ legend:{ position:'bottom', labels:{ color:'#5e7266', font:{size:11,family:'DM Sans'}, padding:12, boxWidth:10 } } }
+    }
+  });
+
+  var statusColors = { active:'var(--success)', paused:'var(--accent)', scheduled:'var(--info)' };
+  document.getElementById('campaignsList').innerHTML = CAMPAIGNS.map(function(c){
+    return '<div class="campaign-card">'+
+      '<div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:12px;"><div style="font-size:15px;font-weight:700;">'+c.name+'</div><span class="tag" style="background:'+statusColors[c.status]+'20;color:'+statusColors[c.status]+';">'+c.status.charAt(0).toUpperCase()+c.status.slice(1)+'</span></div>'+
+      '<div style="display:flex;align-items:center;gap:6px;margin-bottom:12px;"><span class="tag" style="background:var(--border);color:var(--fg-secondary);">'+c.type+'</span><span style="font-size:12px;color:var(--muted);">&bull;</span><span style="font-size:12px;color:var(--muted);">'+c.sent+' sent</span></div>'+
+      '<div style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px;margin-bottom:12px;">'+
+      '<div style="text-align:center;padding:8px;background:var(--bg-elevated);border-radius:8px;"><div style="font-size:16px;font-weight:800;color:var(--info);">'+Math.round(c.opened/c.sent*100)+'%</div><div style="font-size:10px;color:var(--muted);">Opened</div></div>'+
+      '<div style="text-align:center;padding:8px;background:var(--bg-elevated);border-radius:8px;"><div style="font-size:16px;font-weight:800;color:var(--primary);">'+Math.round(c.replied/c.sent*100)+'%</div><div style="font-size:10px;color:var(--muted);">Replied</div></div>'+
+      '<div style="text-align:center;padding:8px;background:var(--bg-elevated);border-radius:8px;"><div style="font-size:16px;font-weight:800;color:var(--accent);">'+c.roi+'</div><div style="font-size:10px;color:var(--muted);">ROI</div></div></div>'+
+      '<div class="progress-bar"><div class="progress-bar-fill" style="width:'+Math.round(c.replied/c.sent*100)+'%;background:var(--primary);"></div></div></div>';
+  }).join('');
+}
+
+// ===== PATIENTS =====
+function initPatientsPage() {
+  var patients = LEADS.filter(function(l){return l.stage==='treated'||l.stage==='booked';}).map(function(l){
+    return Object.assign({},l,{ lastVisit:l.stage==='treated'?l.date:'Upcoming', visits:Math.floor(Math.random()*5)+1, lifetimeValue:l.value*(Math.floor(Math.random()*3)+1) });
+  });
+
+  document.getElementById('patientsTable').innerHTML = '<thead><tr><th>Patient</th><th>Service</th><th>Last Visit</th><th>Visits</th><th>LTV</th><th></th></tr></thead><tbody>'+
+  patients.map(function(p){
+    var svc = SERVICES.find(function(s){return s.name===p.service;});
+    return '<tr><td><div style="display:flex;align-items:center;gap:10px;"><div style="width:32px;height:32px;border-radius:8px;background:var(--primary-glow);color:var(--primary);display:flex;align-items:center;justify-content:center;font-size:11px;font-weight:700;">'+p.name.split(' ').map(function(n){return n[0]}).join('')+'</div><div><div style="font-weight:600;">'+p.name+'</div><div style="font-size:11px;color:var(--muted);">'+p.email+'</div></div></div></td>'+
+    '<td style="color:'+(svc?svc.color:'')+';font-weight:600;">'+p.service+'</td><td style="color:var(--fg-secondary);">'+p.lastVisit+'</td>'+
+    '<td><span style="font-weight:700;">'+p.visits+'</span></td><td style="font-weight:700;color:var(--primary);">$'+p.lifetimeValue+'</td>'+
+    '<td><button class="btn btn-ghost btn-sm" style="padding:4px 10px;" onclick="showToast(\'Patient profile opened\',\'info\')"><i class="fa-solid fa-arrow-up-right-from-square"></i></button></td></tr>';
+  }).join('')+'</tbody>';
+
+  safeChart('retentionChart', {
+    type:'line',
+    data:{
+      labels:['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'],
+      datasets:[
+        { label:'Retention %', data:[58,61,59,63,65,64,67,66,69,67,68,67], borderColor:'#10b981', backgroundColor:'rgba(16,185,129,0.1)', fill:true, tension:0.4, borderWidth:2, pointRadius:3, pointBackgroundColor:'#10b981' },
+        { label:'New Patients', data:[22,28,25,31,35,29,38,33,40,36,42,39], borderColor:'#f59e0b', borderDash:[5,5], tension:0.4, borderWidth:1.5, pointRadius:0 }
+      ]
+    },
+    options:{
+      responsive:true, maintainAspectRatio:false,
+      animation:{ duration:600, easing:'easeOutQuart' },
+      plugins:{ legend:{ display:true, position:'top', align:'end', labels:{ color:'#5e7266', font:{size:10,family:'DM Sans'}, boxWidth:10, padding:12 } } },
+      scales:{
+        x:{ grid:{color:'rgba(30,45,37,0.3)'}, ticks:{color:'#5e7266',font:{size:10}} },
+        y:{ grid:{color:'rgba(30,45,37,0.3)'}, ticks:{color:'#5e7266',font:{size:10},callback:function(v){return v+'%'}}, min:40, max:80 }
+      }
+    }
+  });
+}
+
+// ===== AI CHAT =====
+function initChat() {
+  if (chatHistory.length>0) return;
+  addChatMsg('ai','Welcome to SmileCare Dental & Aesthetics! I\'m your AI receptionist. How can I help you today?\n\nYou can ask about our services, pricing, or book an appointment.');
+}
+function addChatMsg(type, text) {
+  chatHistory.push({type:type,text:text});
+  var container = document.getElementById('chatMessages');
+  var div = document.createElement('div');
+  div.className = 'chat-msg '+type;
+  var icon = type==='ai'?'fa-robot':'fa-user';
+  div.innerHTML = '<div class="msg-avatar"><i class="fa-solid '+icon+'"></i></div><div class="msg-bubble">'+text.replace(/\n/g,'<br>')+'</div>';
+  container.appendChild(div);
+  container.scrollTop = container.scrollHeight;
+}
+function sendChat() {
+  var input = document.getElementById('chatInput');
+  var text = input.value.trim();
+  if (!text) return;
+  input.value = '';
+  addChatMsg('user', text);
+  var lower = text.toLowerCase();
+  var response = DEFAULT_RESPONSE;
+  for (var i=0;i<CHAT_SCRIPTS.length;i++) {
+    var triggers = CHAT_SCRIPTS[i].trigger.split('|');
+    for (var j=0;j<triggers.length;j++) {
+      if (lower.indexOf(triggers[j])!==-1) { response=CHAT_SCRIPTS[i].response; break; }
+    }
+    if (response!==DEFAULT_RESPONSE) break;
+  }
+  setTimeout(function(){ addChatMsg('ai', response); }, 600+Math.random()*800);
+}
+
+// ===== AUTOMATIONS =====
+function renderAutomations() {
+  document.getElementById('integrationGrid').innerHTML = INTEGRATIONS.map(function(int){
+    return '<div style="padding:16px;background:var(--bg-elevated);border-radius:12px;text-align:center;border:1px solid var(--border);">'+
+    '<div style="width:40px;height:40px;border-radius:10px;background:var(--card);display:flex;align-items:center;justify-content:center;margin:0 auto 10px;color:var(--fg-secondary);font-size:16px;"><i class="fa-solid '+int.icon+'"></i></div>'+
+    '<div style="font-size:13px;font-weight:700;margin-bottom:2px;">'+int.name+'</div><div style="font-size:11px;color:var(--muted);margin-bottom:8px;">'+int.desc+'</div>'+
+    '<span class="status-dot '+int.status+'"></span></div>';
+  }).join('');
+
+  document.getElementById('workflowsGrid').innerHTML = WORKFLOWS.map(function(wf){
+    var nodesHtml = wf.nodes.map(function(node,i){
+      var conn = i<wf.nodes.length-1?'<div class="workflow-connector"></div>':'';
+      return '<div class="workflow-node" style="width:100%;" onclick="showToast(\'Node: '+node.label+' — '+node.desc+'\',\'info\')">'+
+        '<div class="node-icon" style="background:'+node.color+'18;color:'+node.color+';"><i class="fa-solid '+node.icon+'"></i></div>'+
+        '<div><div class="node-label">'+node.label+'</div><div class="node-desc">'+node.desc+'</div></div>'+
+        '<div class="node-status status-dot '+node.status+'"></div></div>'+conn;
+    }).join('');
+    return '<div class="card"><div class="card-header"><div><div style="font-size:15px;font-weight:700;margin-bottom:2px;">'+wf.name+'</div><div style="font-size:12px;color:var(--muted);">'+wf.desc+'</div></div><span class="tag" style="background:rgba(34,197,94,0.12);color:var(--success);"><span class="status-dot online" style="margin-right:4px;"></span>Active</span></div>'+
+    '<div style="display:flex;flex-direction:column;align-items:center;">'+nodesHtml+'</div>'+
+    '<div style="margin-top:16px;display:flex;gap:8px;justify-content:center;">'+
+    '<button class="btn btn-ghost btn-sm" onclick="showToast(\'Execution logs opened\',\'info\')"><i class="fa-solid fa-list"></i> Logs</button>'+
+    '<button class="btn btn-ghost btn-sm" onclick="showToast(\'Workflow editor opened\',\'info\')"><i class="fa-solid fa-pen"></i> Edit</button>'+
+    '<button class="btn btn-ghost btn-sm" onclick="showToast(\'Test execution started\',\'success\')"><i class="fa-solid fa-play"></i> Test</button></div></div>';
+  }).join('');
+}
+
+// ===== SETTINGS =====
+function renderSettings() {
+  document.getElementById('servicesList').innerHTML = SERVICES.map(function(s){
+    return '<div style="display:flex;align-items:center;gap:12px;padding:12px;background:var(--bg-elevated);border-radius:10px;border:1px solid var(--border);">'+
+    '<div style="width:36px;height:36px;border-radius:8px;background:'+s.color+'18;color:'+s.color+';display:flex;align-items:center;justify-content:center;font-size:14px;"><i class="fa-solid '+s.icon+'"></i></div>'+
+    '<div style="flex:1;"><div style="font-size:13px;font-weight:600;">'+s.name+'</div></div>'+
+    '<div style="font-size:14px;font-weight:700;color:var(--primary);">$'+s.price+'</div>'+
+    '<button class="btn btn-ghost btn-sm" style="padding:4px 8px;" onclick="showToast(\'Editing '+s.name+'\',\'info\')"><i class="fa-solid fa-pen" style="font-size:11px;"></i></button></div>';
+  }).join('');
+
+  var apis = [
+    {name:'Twilio',key:'SK***...a7f2',status:'online'},
+    {name:'OpenAI',key:'sk-***...3m9x',status:'online'},
+    {name:'GoHighLevel',key:'ghl_***...k8p1',status:'online'},
+    {name:'JotForm',key:'JT***...n4v2',status:'online'},
+    {name:'Calendar API',key:'cal_***...r7t3',status:'online'}
+  ];
+  document.getElementById('apiKeysList').innerHTML = apis.map(function(a){
+    return '<div style="display:flex;align-items:center;gap:12px;padding:12px;background:var(--bg-elevated);border-radius:10px;border:1px solid var(--border);">'+
+    '<span class="status-dot '+a.status+'" style="margin-left:4px;"></span>'+
+    '<div style="flex:1;"><div style="font-size:13px;font-weight:600;">'+a.name+'</div><div style="font-size:11px;color:var(--muted);font-family:monospace;">'+a.key+'</div></div>'+
+    '<button class="btn btn-ghost btn-sm" style="padding:4px 8px;" onclick="showToast(\''+a.name+' key rotated\',\'success\')"><i class="fa-solid fa-rotate" style="font-size:11px;"></i></button></div>';
+  }).join('');
+}
+
+// ===== INIT =====
+document.addEventListener('DOMContentLoaded', function() {
+  // Double-rAF ensures the page has painted and layout is stable before charts read dimensions
+  requestAnimationFrame(function() {
+    requestAnimationFrame(function() {
+      initDashboardCharts();
+    });
+  });
+});
+</script>
+</body>
+</html>
